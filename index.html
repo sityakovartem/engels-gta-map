@@ -277,7 +277,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();stopFly();const l=local(e),w=toWorld(l.x,l.y);cam.s*=Math.exp(-e.deltaY*0.0015);clampCam();
  cam.x=w.x-(l.x-W/2)/cam.s;cam.y=w.y-(l.y-H/2)/cam.s;clampCam();req();streetSoon()},{passive:false});
 /* fly animation */
-let fly=null;function flyTo(x,y,s,ms=900){if(on3){fly3(x,y,s?Math.min(17,s2z(s)+1):undefined);return}fly={a:{...cam},b:{x,y,s:s||cam.s},t0:performance.now(),ms};const step=()=>{if(!fly)return;let k=Math.min(1,(performance.now()-fly.t0)/fly.ms);k=k<.5?2*k*k:1-((-2*k+2)**2)/2;
+let fly=null;function flyTo(x,y,s,ms=900){if(on3){if(pitched)fly3(x,y,s?Math.min(17,s2z(s)+1):undefined);else m3.flyTo({center:LL(x,y),zoom:s?s2z(s):m3.getZoom(),duration:ms+300,essential:true});return}fly={a:{...cam},b:{x,y,s:s||cam.s},t0:performance.now(),ms};const step=()=>{if(!fly)return;let k=Math.min(1,(performance.now()-fly.t0)/fly.ms);k=k<.5?2*k*k:1-((-2*k+2)**2)/2;
  cam.x=fly.a.x+(fly.b.x-fly.a.x)*k;cam.y=fly.a.y+(fly.b.y-fly.a.y)*k;cam.s=Math.exp(Math.log(fly.a.s)+(Math.log(fly.b.s)-Math.log(fly.a.s))*k);draw();
  if(k<1)requestAnimationFrame(step);else{fly=null;streetSoon()}};requestAnimationFrame(step)}
 function stopFly(){fly=null}
@@ -381,14 +381,14 @@ function posCard(){const c=card();if(innerWidth<=700){c.style.left='';c.style.to
  let L=Math.round(sx+12),T=Math.round(sy-20);if(L+330>innerWidth)L=Math.round(sx-350);T=Math.max(52,Math.min(T,innerHeight-c.offsetHeight-60));const oL=parseFloat(c.style.left),oT=parseFloat(c.style.top);if(c.dataset.id==x.id&&Math.abs(oL-L)<4&&Math.abs(oT-T)<4)return;c.dataset.id=x.id;c.style.left=L+'px';c.style.top=T+'px'}
 function hideCard(){card().className='';cardIt=null}
 function select(id,flyit){sel=id;const x=all().find(i=>i.id==id);if(!x)return;render();if(flyit){if(on3)fly3(x.x,x.y);else flyTo(x.x+(innerWidth>700?-60/Math.max(cam.s,.6):0),x.y,Math.max(cam.s,.6))}showCard(x)}
-document.addEventListener('click',async e=>{const b=e.target.closest('.pin');if(!b)return;e.stopPropagation();stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))await enter3d();select(id,true)});
+document.addEventListener('click',async e=>{const b=e.target.closest('.pin');if(!b)return;e.stopPropagation();stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))enter3d();select(id,true)});
 document.addEventListener('mouseover',e=>{const b=e.target.closest('.pin');if(b&&!sel){const x=all().find(i=>i.id==b.dataset.id);if(x)showCard(x)}});
 document.addEventListener('mouseout',e=>{const b=e.target.closest('.pin');if(b&&!sel)hideCard()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;openCat=openCat==b.dataset.k?null:b.dataset.k;render()});
-$('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))await enter3d();select(id,true)});
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))enter3d();select(id,true)});
 card().addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;const x=cardIt;if(!a||!x)return;
  if(a=='close'){sel=null;hideCard();render();leave3d()}
- if(a=='route'){if(dest==x.id){dest=null;route=null}else{route=findRoute(player(),x);dest=route?x.id:null;if(route){sel=null;hideCard();const b=route.bx,sw=(b[2]-b[0])||1,sh=(b[3]-b[1])||1;if(on3){orbitOn=false;m3.fitBounds([LL(b[0],b[3]),LL(b[2],b[1])],{padding:120,pitch:55,bearing:m3.getBearing(),duration:2200,essential:true})}else flyTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min(1.2,Math.min(W/sw,H/sh)*0.55))}}render()}
+ if(a=='route'){if(dest==x.id){dest=null;route=null}else{route=findRoute(player(),x);dest=route?x.id:null;if(route){sel=null;hideCard();const b=route.bx,sw=(b[2]-b[0])||1,sh=(b[3]-b[1])||1;if(on3){orbitOn=false;m3.fitBounds([LL(b[0],b[3]),LL(b[2],b[1])],{padding:120,pitch:pitched?55:0,bearing:m3.getBearing(),duration:2200,essential:true})}else flyTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min(1.2,Math.min(W/sw,H/sh)*0.55))}}render()}
  if(a=='done'){const nx={...x,done:!x.done};if(nx.done){passed(nx);if(dest==x.id){dest=null;route=null}}upsert(nx)}
  if(a=='edit')openForm(x)});
 function passed(x){const el=$('#passed');$('#passH').textContent=x.kind=='main'?'МИССИЯ ВЫПОЛНЕНА':'ЗАДАНИЕ ВЫПОЛНЕНО';$('#passP').textContent=String(x.title).toUpperCase()+(x.kind=='main'?'  ·  +100 УВАЖЕНИЯ':'  ·  +25 УВАЖЕНИЯ');
@@ -444,7 +444,7 @@ $('#add').onclick=()=>openForm(null,{kind:openCat&&openCat!='place'?openCat:'mai
 $('#bPlace').onclick=()=>{pickCancel=null;startPick('Нажмите на карту, чтобы отметить своё место',w=>openForm(null,{kind:'place',x:Math.round(w.x),y:Math.round(w.y),place:'Своё место'}))};
 $('#rx').onclick=()=>{dest=null;route=null;render()};
 $('#bCenter').onclick=()=>{const p=player();flyTo(p.x,p.y,0.6)};
-$('#b3d').onclick=()=>{if(on3||view.classList.contains('d3'))exit3d();else enter3d()};
+$('#b3d').onclick=()=>{if(pitched||view.classList.contains('d3'))leave3d();else enter3d()};
 /* tour */
 let tourT=0,tourOn=false;
 function stopTour(){tourOn=false;clearTimeout(tourT);$('#bTour').classList.remove('on')}
@@ -507,30 +507,25 @@ async function init3(){
  for(const ev of['mousedown','touchstart','wheel'])m3.getCanvas().addEventListener(ev,()=>{orbitOn=false;stopTour()},{passive:true});
  st.textContent='';
 }
-async function enter3d(){const b=$('#b3d');b.classList.add('on');document.body.classList.add('is3');
- try{if(!m3)await init3()}catch(e){m3=null;document.body.classList.remove('is3');$('#street').textContent='';view.classList.add('d3');on3=false;req();return}
- on3=true;document.body.classList.add('is3');m3.resize();
- m3.jumpTo({center:LL(cam.x,cam.y),zoom:s2z(cam.s),pitch:0,bearing:0});
- m3.easeTo({pitch:62,bearing:-28,zoom:Math.max(s2z(cam.s)+.8,14.6),duration:1600,essential:true});
- buildPins();upd3()}
-function leave3d(){if(!on3){if(view.classList.contains('d3'))exit3d();return}orbitOn=false;m3.easeTo({pitch:0,bearing:0,zoom:Math.max(12.5,m3.getZoom()-1.6),duration:1100,essential:true});m3.once('moveend',()=>{if(on3)exit3d()})}
-function exit3d(){$('#b3d').classList.remove('on');view.classList.remove('d3');if(!on3){req();return}
- orbitOn=false;const c=m3.getCenter(),w=XY(c.lng,c.lat);cam.x=w.x;cam.y=w.y;cam.s=z2s(m3.getZoom());clampCam();
- on3=false;document.body.classList.remove('is3');buildPins();resize();street()}
+let pitched=false;
+function setBtn(){$('#b3d').classList.toggle('on',pitched||view.classList.contains('d3'))}
+async function startML(){try{await init3();on3=true;document.body.classList.add('is3');m3.resize();m3.jumpTo({center:LL(cam.x,cam.y),zoom:s2z(cam.s),pitch:0,bearing:0});buildPins();upd3()}catch(e){try{m3&&m3.remove()}catch(_){}m3=null;on3=false;document.body.classList.remove('is3');$('#street').textContent='';req()}}
+async function enter3d(){if(!on3){view.classList.add('d3');setBtn();req();return}pitched=true;setBtn();m3.easeTo({pitch:62,bearing:-28,zoom:Math.max(m3.getZoom()+.8,14.6),duration:1600,essential:true})}
+function leave3d(){if(!on3){view.classList.remove('d3');setBtn();req();return}orbitOn=false;pitched=false;setBtn();m3.easeTo({pitch:0,bearing:0,zoom:Math.max(12.5,m3.getZoom()-1.6),padding:{top:0,bottom:0,left:0,right:0},duration:1300,essential:true})}
 function attach3(){for(const m of mk3)m.remove();mk3=[];if(!on3||!m3)return;
  for(const [el,x] of pinEls){el.style.left=el.style.top=el.style.transform=el.style.display='';mk3.push(new maplibregl.Marker({subpixelPositioning:true,element:el,anchor:x.kind=='place'?'center':'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(LL(x.x,x.y)).addTo(m3))}
  if(plMk)plMk.setLngLat(LL(player().x,player().y))}
 function upd3(){if(!m3)return;const src=m3.getSource('route');if(src)src.setData(FC(route?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:route.pts.map(([x,y])=>LL(x,y))}}]:[]));if(on3&&plMk)plMk.setLngLat(LL(player().x,player().y))}
-function fly3(x,y,zoom){orbitOn=false;const b=m3.getBearing(),dir=Math.random()<.5?-1:1;
+function fly3(x,y,zoom){orbitOn=false;pitched=true;setBtn();const b=m3.getBearing(),dir=Math.random()<.5?-1:1;
  m3.flyTo({center:LL(x,y),zoom:zoom??16.4,pitch:64,bearing:b+dir*(55+Math.random()*50),curve:1.8,speed:.75,essential:true,padding:innerWidth>700?{right:300,left:0,top:0,bottom:0}:{bottom:220,top:0,left:0,right:0}});
- m3.once('moveend',()=>{orbitOn=true;let t0=performance.now();const spin=t=>{if(!orbitOn||!on3)return;m3.setBearing(m3.getBearing()+(t-t0)*0.0012*dir);t0=t;requestAnimationFrame(spin)};requestAnimationFrame(spin)})}
+ m3.once('moveend',()=>{orbitOn=true;let t0=performance.now();const spin=t=>{if(!orbitOn||!on3||!pitched)return;m3.setBearing(m3.getBearing()+(t-t0)*0.0012*dir);t0=t;requestAnimationFrame(spin)};requestAnimationFrame(spin)})}
 
 /* ---------- load ---------- */
 (async()=>{try{const r=await fetch('map.json');const rd=r.body.getReader();const ch=[];let n=0;
  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('#loadp').textContent=`загружено ${(n/1024|0)} КБ`}
  const txt=new TextDecoder().decode(await new Blob(ch).arrayBuffer());M=JSON.parse(txt);build();mkDemo();
  const p=player();cam={x:p.x-400,y:p.y-500,s:Math.min(innerWidth,innerHeight)/5500};clampCam();
- $('#load').remove();resize();render();street();
+ resize();render();$('#loadp').textContent='строим город в 3D…';await startML();$('#load').remove();street();
  if(document.fonts)document.fonts.ready.then(req);
  connectDb();
 }catch(e){$('#loadp').textContent='Не удалось загрузить карту. Обновите страницу.'}})();
