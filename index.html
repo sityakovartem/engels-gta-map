@@ -318,7 +318,8 @@ async function connectDb(){try{if(!window.claude?.use)return;const [d,u]=await P
   items=remote;saveLocal();render()},()=>{})}catch(e){}}
 function put(it){const i=items.findIndex(x=>x.id==it.id);if(i>=0)items[i]=it;else items.push(it);saveLocal();render();if(db)db.doc(col+'/'+it.id).set(it).catch(()=>{})}
 function del(id){items=items.filter(x=>x.id!=id);saveLocal();render();if(db)db.doc(col+'/'+id).delete().catch(()=>{})}
-const all=()=>items.length?items:demoItems;
+const HOME={id:'home',kind:'place',icon:'home',title:'Дом',desc:'Отсюда начинаются маршруты. Точку можно поправить: Изменить → Указать на карте.',when:'',place:'Дом',addr:'1-я Пономарёвская ул., 11',x:-1539,y:-1272,done:false};
+const all=()=>{const b=items.length?items:demoItems;return b.some(x=>x.kind=='place'&&x.icon=='home')?b:[...b,HOME]};
 const isDemo=()=>!items.length;
 function upsert(it){if(it.demo){const i=demoItems.findIndex(x=>x.id==it.id);demoItems[i]=it;render()}else put(it)}
 
@@ -333,13 +334,12 @@ function mkDemo(){const today=new Date();const at=(d,h,m)=>{const t=new Date(tod
   ['side','cafe','Кофе с Машей','Короткая встреча перед работой.',at(1,9,0),pl('Coffee Like')],
   ['side','gym','Пробежка в парке','5 км лёгким темпом.',at(1,8,0),pl('Городской парк')],
   ['other','health','Записаться к стоматологу','Позвонить и выбрать время на следующей неделе.','',pl('Стоматология доктора Трухманова')],
-  ['place','home','Дом','Отсюда начинаются маршруты.','',{place:'Дом',x:1650,y:700}],
  ];
  demoItems=D.map(([kind,icon,title,desc,when,p],i)=>({id:'demo'+i,demo:1,kind,icon,title,desc,when,...p,done:false}))}
 function local8601(t){const z=n=>String(n).padStart(2,'0');return`${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}T${z(t.getHours())}:${z(t.getMinutes())}`}
 function fmtWhen(w){if(!w)return'Без времени';const t=new Date(w);if(isNaN(t))return'';const d0=new Date();d0.setHours(0,0,0,0);const d=new Date(t);d.setHours(0,0,0,0);const diff=Math.round((d-d0)/864e5);
  const day=diff==0?'Сегодня':diff==1?'Завтра':diff==-1?'Вчера':t.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});return day+', '+t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
-function player(){const h=all().find(x=>x.kind=='place'&&x.icon=='home');return h?{x:h.x,y:h.y}:{x:1650,y:700}}
+function player(){const h=all().find(x=>x.kind=='place'&&x.icon=='home');return h?{x:h.x,y:h.y}:{x:HOME.x,y:HOME.y}}
 const initials=t=>{const w=String(t).trim().split(/\s+/);return((w[0]||'')[0]||'').toUpperCase()+((w[1]||w[0]||'')[w[1]?0:1]||'').toLowerCase()};
 
 /* ---------- UI ---------- */
@@ -382,10 +382,11 @@ function posCard(){const c=card();if(innerWidth<=700){c.style.left='';c.style.to
 function hideCard(){card().className='';cardIt=null}
 function select(id,flyit){sel=id;const x=all().find(i=>i.id==id);if(!x)return;render();if(flyit){if(on3)fly3(x.x,x.y);else flyTo(x.x+(innerWidth>700?-60/Math.max(cam.s,.6):0),x.y,Math.max(cam.s,.6))}showCard(x)}
 document.addEventListener('click',async e=>{const b=e.target.closest('.pin');if(!b)return;e.stopPropagation();stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))enter3d();select(id,true)});
-document.addEventListener('mouseover',e=>{const b=e.target.closest('.pin');if(b&&!sel){const x=all().find(i=>i.id==b.dataset.id);if(x)showCard(x)}});
-document.addEventListener('mouseout',e=>{const b=e.target.closest('.pin');if(b&&!sel)hideCard()});
+const canHover=matchMedia('(hover:hover) and (pointer:fine)').matches;
+document.addEventListener('mouseover',e=>{if(!canHover)return;const b=e.target.closest('.pin');if(b&&!sel){const x=all().find(i=>i.id==b.dataset.id);if(x)showCard(x)}});
+document.addEventListener('mouseout',e=>{if(!canHover)return;const b=e.target.closest('.pin');if(b&&!sel)hideCard()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;openCat=openCat==b.dataset.k?null:b.dataset.k;render()});
-$('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))enter3d();select(id,true)});
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(innerWidth<=700)openCat=null;if(!on3&&!view.classList.contains('d3'))enter3d();select(id,true)});
 card().addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;const x=cardIt;if(!a||!x)return;
  if(a=='close'){sel=null;hideCard();render();leave3d()}
  if(a=='route'){if(dest==x.id){dest=null;route=null}else{route=findRoute(player(),x);dest=route?x.id:null;if(route){sel=null;hideCard();const b=route.bx,sw=(b[2]-b[0])||1,sh=(b[3]-b[1])||1;if(on3){orbitOn=false;m3.fitBounds([LL(b[0],b[3]),LL(b[2],b[1])],{padding:120,pitch:pitched?55:0,bearing:m3.getBearing(),duration:2200,essential:true})}else flyTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min(1.2,Math.min(W/sw,H/sh)*0.55))}}render()}
@@ -524,7 +525,7 @@ function fly3(x,y,zoom){orbitOn=false;pitched=true;setBtn();const b=m3.getBearin
 (async()=>{try{const r=await fetch('map.json');const rd=r.body.getReader();const ch=[];let n=0;
  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('#loadp').textContent=`загружено ${(n/1024|0)} КБ`}
  const txt=new TextDecoder().decode(await new Blob(ch).arrayBuffer());M=JSON.parse(txt);build();mkDemo();
- const p=player();cam={x:p.x-400,y:p.y-500,s:Math.min(innerWidth,innerHeight)/5500};clampCam();
+ const p=player();cam={x:(p.x+1300)/2,y:(p.y+400)/2,s:Math.min(innerWidth,innerHeight)/5000};clampCam();
  resize();render();$('#loadp').textContent='строим город в 3D…';await startML();$('#load').remove();street();
  if(document.fonts)document.fonts.ready.then(req);
  connectDb();
