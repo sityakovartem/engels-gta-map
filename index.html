@@ -495,11 +495,11 @@ async function init3(){
  m3.addLayer({id:'bld',type:'fill-extrusion',source:'bld',minzoom:12.5,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],3,'#f3f3f5',15,'#ececef',40,'#e2e3e8'],'fill-extrusion-height':['interpolate',['linear'],['zoom'],12.5,0,14,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}});
  try{m3.setLight({anchor:'map',position:[1.4,215,35],intensity:.35,color:'#ffffff'})}catch(e){}
  // upright labels: cities + main streets
- const mkL=(t,x,y,cls)=>{const el=document.createElement('div');el.className='lbl3 '+cls;el.textContent=t;lbl3.push(new ml.Marker({element:el,pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(LL(x,y)).addTo(m3))};
+ const mkL=(t,x,y,cls)=>{const el=document.createElement('div');el.className='lbl3 '+cls;el.textContent=t;lbl3.push(new ml.Marker({subpixelPositioning:true,element:el,pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(LL(x,y)).addTo(m3))};
  for(const [t,x,y,,k] of LABELS)mkL(k==2?t.split('').join(' '):t,x,y,k==1?'city':k==2?'river':'st');
  const best=new Map();for(const [c,n,a] of roadsDec){if(n<0||c>1||a.length<4)continue;const len=Math.hypot(a[0]-a.at(-2),a[1]-a.at(-1));if(!best.has(n)||best.get(n)[0]<len)best.set(n,[len,a])}
  for(const [n,[len,a]] of best){if(len<250)continue;const m=(a.length/2|0)&~1;mkL(names[n],a[m],a[m+1],'st')}
- const pe=document.createElement('div');pe.className='me3';pe.innerHTML='<i></i><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>';plMk=new ml.Marker({element:pe,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(LL(player().x,player().y)).addTo(m3);
+ const pe=document.createElement('div');pe.className='me3';pe.innerHTML='<i></i><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>';plMk=new ml.Marker({subpixelPositioning:true,element:pe,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(LL(player().x,player().y)).addTo(m3);
  const zc=()=>{$('#map3d').classList.toggle('far',m3.getZoom()<14.3)};zc();
  m3.on('move',()=>{const c=m3.getCenter(),w=XY(c.lng,c.lat);cam.x=w.x;cam.y=w.y;cam.s=z2s(m3.getZoom());zc();if(cardIt&&!orbitOn)posCard();streetSoon()});
  m3.on('moveend',()=>{if(cardIt)posCard()});
@@ -517,7 +517,7 @@ function exit3d(){$('#b3d').classList.remove('on');view.classList.remove('d3');i
  orbitOn=false;const c=m3.getCenter(),w=XY(c.lng,c.lat);cam.x=w.x;cam.y=w.y;cam.s=z2s(m3.getZoom());clampCam();
  on3=false;document.body.classList.remove('is3');buildPins();resize();street()}
 function attach3(){for(const m of mk3)m.remove();mk3=[];if(!on3||!m3)return;
- for(const [el,x] of pinEls){el.style.left=el.style.top=el.style.transform=el.style.display='';mk3.push(new maplibregl.Marker({element:el,anchor:x.kind=='place'?'center':'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(LL(x.x,x.y)).addTo(m3))}
+ for(const [el,x] of pinEls){el.style.left=el.style.top=el.style.transform=el.style.display='';mk3.push(new maplibregl.Marker({subpixelPositioning:true,element:el,anchor:x.kind=='place'?'center':'bottom',pitchAlignment:'viewport',rotationAlignment:'viewport'}).setLngLat(LL(x.x,x.y)).addTo(m3))}
  if(plMk)plMk.setLngLat(LL(player().x,player().y))}
 function upd3(){if(!m3)return;const src=m3.getSource('route');if(src)src.setData(FC(route?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:route.pts.map(([x,y])=>LL(x,y))}}]:[]));if(on3&&plMk)plMk.setLngLat(LL(player().x,player().y))}
 function fly3(x,y,zoom){orbitOn=false;const b=m3.getBearing(),dir=Math.random()<.5?-1:1;
