@@ -37,7 +37,7 @@ body.is3 #map3d{display:block}body.is3 #view{visibility:hidden}
 .pin{position:absolute;left:0;top:0;width:34px;height:42px;margin:-42px 0 0 -17px;pointer-events:auto;cursor:pointer;border:0;padding:0;background:none;transform-origin:50% 100%;transition:filter .15s}
 .pin svg.drop{position:absolute;inset:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .pin b{position:absolute;left:0;right:0;top:6px;height:22px;display:grid;place-items:center;font:700 13px/1 Oswald,sans-serif;letter-spacing:.02em}
-.pin b svg{width:15px;height:15px}
+.pin b svg{width:16px;height:16px;fill:currentColor}
 .pin.main b{color:#1a0a12}.pin.side b{color:#fff}.pin.other b{color:#222}
 .pin.done{opacity:.45;filter:grayscale(1)}
 .pin:hover,.pin.sel{filter:brightness(1.12) drop-shadow(0 0 6px rgba(255,62,165,.8));z-index:2}
@@ -362,7 +362,7 @@ function buildPins(){const box=$('#pins');box.innerHTML='';pinEls=[];
   if(x.kind=='place'){el.className='pin place';el.innerHTML=svg(x.icon)}
   else{const col=x.kind=='main'?'#ff3ea5':x.kind=='side'?'#121318':'#fff';
    el.className=`pin ${x.kind}${x.done?' done':''}${sel==x.id?' sel':''}${dest==x.id?' dest':''}`;
-   el.innerHTML=`<svg class="drop" viewBox="0 0 34 42"><path d="M17 41C17 41 2 25 2 16a15 15 0 0 1 30 0c0 9-15 25-15 25z" fill="${col}" stroke="${x.kind=='side'?'#fff':'#15171c'}" stroke-width="2"/></svg><b>${x.kind=='main'?esc(initials(x.title)):svg(x.icon)}</b>`}
+   el.innerHTML=`<svg class="drop" viewBox="0 0 34 42"><path d="M17 41C17 41 2 25 2 16a15 15 0 0 1 30 0c0 9-15 25-15 25z" fill="${col}" stroke="${x.kind=='side'?'#fff':'#15171c'}" stroke-width="2"/></svg><b>${svg(x.icon)}</b>`}
   box.appendChild(el);pinEls.push([el,x])}
  placePins();if(on3)attach3()}
 function placePins(){if(on3)return;const d3=is3();for(const [el,x] of pinEls){const [sx,sy,f]=p3(W/2+(x.x-cam.x)*cam.s,H/2+(x.y-cam.y)*cam.s);el.style.left=sx+'px';el.style.top=sy+'px';el.style.transform=d3?`scale(${Math.min(1.4,f*.8).toFixed(3)})`:'';el.style.zIndex=d3?Math.round(sy):'';el.style.display=(f<=0||sx<-60||sy<40||sx>W+60||sy>H+60)?'none':''}
@@ -371,7 +371,7 @@ function card(){return $('#card')}
 let cardIt=null;
 function showCard(x,keep){cardIt=x;const c=card();c.className='on '+x.kind;
  const r=(dest==x.id&&route)?`<div class="route">Маршрут: ${(route.len/1000).toFixed(1)} км · пешком ~${Math.max(1,Math.round(route.len/80))} мин · на машине ~${Math.max(1,Math.round(route.len/420))} мин</div>`:'';
- c.innerHTML=`<button class="x" data-a="close" aria-label="Закрыть">×</button><div class="hd"><span class="bd">${x.kind=='main'?esc(initials(x.title)):svg(x.icon)}</span><div><div class="ty">${KIND[x.kind][2]}${x.done?' · выполнено':''}${x.demo?' · пример':''}</div><h3>${esc(x.title)}</h3></div></div>
+ c.innerHTML=`<button class="x" data-a="close" aria-label="Закрыть">×</button><div class="hd"><span class="bd">${svg(x.icon)}</span><div><div class="ty">${KIND[x.kind][2]}${x.done?' · выполнено':''}${x.demo?' · пример':''}</div><h3>${esc(x.title)}</h3></div></div>
  ${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="meta">${x.kind!='place'?`<div>${esc(fmtWhen(x.when))}</div>`:''}<div>${esc(x.place||'')}${x.addr&&x.addr!=x.place?' · '+esc(x.addr):''}</div>${r}</div>
  <div class="btns">${x.kind!='place'?`<button class="pk" data-a="route">${dest==x.id?'Убрать маршрут':'Проложить маршрут'}</button><button data-a="done">${x.done?'Вернуть в работу':'Выполнено'}</button>`:`<button class="pk" data-a="route">${dest==x.id?'Убрать маршрут':'Маршрут сюда'}</button>`}<button class="gh" data-a="edit">Изменить</button></div>`;
  posCard()}
@@ -381,13 +381,13 @@ function posCard(){const c=card();if(innerWidth<=700){c.style.left='';c.style.to
  let L=Math.round(sx+12),T=Math.round(sy-20);if(L+330>innerWidth)L=Math.round(sx-350);T=Math.max(52,Math.min(T,innerHeight-c.offsetHeight-60));const oL=parseFloat(c.style.left),oT=parseFloat(c.style.top);if(c.dataset.id==x.id&&Math.abs(oL-L)<4&&Math.abs(oT-T)<4)return;c.dataset.id=x.id;c.style.left=L+'px';c.style.top=T+'px'}
 function hideCard(){card().className='';cardIt=null}
 function select(id,flyit){sel=id;const x=all().find(i=>i.id==id);if(!x)return;render();if(flyit){if(on3)fly3(x.x,x.y);else flyTo(x.x+(innerWidth>700?-60/Math.max(cam.s,.6):0),x.y,Math.max(cam.s,.6))}showCard(x)}
-document.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){e.stopPropagation();stopTour();select(b.dataset.id)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('.pin');if(!b)return;e.stopPropagation();stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))await enter3d();select(id,true)});
 document.addEventListener('mouseover',e=>{const b=e.target.closest('.pin');if(b&&!sel){const x=all().find(i=>i.id==b.dataset.id);if(x)showCard(x)}});
 document.addEventListener('mouseout',e=>{const b=e.target.closest('.pin');if(b&&!sel)hideCard()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;openCat=openCat==b.dataset.k?null:b.dataset.k;render()});
 $('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))await enter3d();select(id,true)});
 card().addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;const x=cardIt;if(!a||!x)return;
- if(a=='close'){sel=null;hideCard();render()}
+ if(a=='close'){sel=null;hideCard();render();leave3d()}
  if(a=='route'){if(dest==x.id){dest=null;route=null}else{route=findRoute(player(),x);dest=route?x.id:null;if(route){sel=null;hideCard();const b=route.bx,sw=(b[2]-b[0])||1,sh=(b[3]-b[1])||1;if(on3){orbitOn=false;m3.fitBounds([LL(b[0],b[3]),LL(b[2],b[1])],{padding:120,pitch:55,bearing:m3.getBearing(),duration:2200,essential:true})}else flyTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min(1.2,Math.min(W/sw,H/sh)*0.55))}}render()}
  if(a=='done'){const nx={...x,done:!x.done};if(nx.done){passed(nx);if(dest==x.id){dest=null;route=null}}upsert(nx)}
  if(a=='edit')openForm(x)});
@@ -513,6 +513,7 @@ async function enter3d(){const b=$('#b3d');b.classList.add('on');document.body.c
  m3.jumpTo({center:LL(cam.x,cam.y),zoom:s2z(cam.s),pitch:0,bearing:0});
  m3.easeTo({pitch:62,bearing:-28,zoom:Math.max(s2z(cam.s)+.8,14.6),duration:1600,essential:true});
  buildPins();upd3()}
+function leave3d(){if(!on3){if(view.classList.contains('d3'))exit3d();return}orbitOn=false;m3.easeTo({pitch:0,bearing:0,zoom:Math.max(12.5,m3.getZoom()-1.6),duration:1100,essential:true});m3.once('moveend',()=>{if(on3)exit3d()})}
 function exit3d(){$('#b3d').classList.remove('on');view.classList.remove('d3');if(!on3){req();return}
  orbitOn=false;const c=m3.getCenter(),w=XY(c.lng,c.lat);cam.x=w.x;cam.y=w.y;cam.s=z2s(m3.getZoom());clampCam();
  on3=false;document.body.classList.remove('is3');buildPins();resize();street()}
