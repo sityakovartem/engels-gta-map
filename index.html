@@ -385,7 +385,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b){e.s
 document.addEventListener('mouseover',e=>{const b=e.target.closest('.pin');if(b&&!sel){const x=all().find(i=>i.id==b.dataset.id);if(x)showCard(x)}});
 document.addEventListener('mouseout',e=>{const b=e.target.closest('.pin');if(b&&!sel)hideCard()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;openCat=openCat==b.dataset.k?null:b.dataset.k;render()});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b){stopTour();select(b.dataset.id,true)}});
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('.item');if(!b)return;stopTour();const id=b.dataset.id;if(!on3&&!view.classList.contains('d3'))await enter3d();select(id,true)});
 card().addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;const x=cardIt;if(!a||!x)return;
  if(a=='close'){sel=null;hideCard();render()}
  if(a=='route'){if(dest==x.id){dest=null;route=null}else{route=findRoute(player(),x);dest=route?x.id:null;if(route){sel=null;hideCard();const b=route.bx,sw=(b[2]-b[0])||1,sh=(b[3]-b[1])||1;if(on3){orbitOn=false;m3.fitBounds([LL(b[0],b[3]),LL(b[2],b[1])],{padding:120,pitch:55,bearing:m3.getBearing(),duration:2200,essential:true})}else flyTo((b[0]+b[2])/2,(b[1]+b[3])/2,Math.min(1.2,Math.min(W/sw,H/sh)*0.55))}}render()}
